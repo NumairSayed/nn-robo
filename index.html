@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎱 Neural Ball Roller — Learn AI!</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────────────────
+   DESIGN SYSTEM  —  Calm Classroom, Light Theme
+───────────────────────────────────────────────────── */
+:root {
+  --bg:      #F7F9FC;
+  --surface: #FFFFFF;
+  --border:  #E0EAF8;
+  --border2: #C4D8F4;
+  --text:    #1E2C3A;
+  --text2:   #4A5E78;
+  --text3:   #8CA0B8;
+
+  --blue:    #4C8DFF;  --blue-l:  #EBF2FF;
+  --green:   #3CC87A;  --green-l: #E6FBF0;
+  --orange:  #FF8C42;  --orange-l:#FFF3EA;
+  --purple:  #8B5CF6;  --purple-l:#F3EEFF;
+  --red:     #FF5757;  --red-l:   #FFF0F0;
+  --yellow:  #F5C842;  --yellow-l:#FFFBE6;
+  --teal:    #0EA5A0;  --teal-l:  #E0FAF8;
+
+  --r-sm:12px; --r:18px; --r-lg:24px;
+  --sh-sm:0 2px 8px rgba(30,44,58,.08);
+  --sh:   0 4px 18px rgba(30,44,58,.10);
+  --sh-lg:0 8px 32px rgba(30,44,58,.13);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-out:cubic-bezier(.22,1,.36,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  font-family:'Nunito',sans-serif;
+  color:var(--text);
+  min-height:100vh;
+  /* Very subtle grid texture — static, calm */
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:40px 40px;
+  background-position:0 0;
+}
+
+/* ── APP WRAPPER ── */
+.app{
+  max-width:740px; margin:0 auto;
+  padding:20px 16px 80px;
+  opacity:0; transform:translateY(18px);
+  transition:opacity .7s var(--ease-out),transform .7s var(--ease-out);
+}
+.app.visible{opacity:1;transform:none}
+
+/* ── HEADER ── */
+.hdr{text-align:center;margin-bottom:20px}
+.hdr-title{
+  font-family:'Baloo 2',cursive;
+  font-size:clamp(26px,6vw,38px);
+  font-weight:800; color:var(--text);
+  line-height:1.1; letter-spacing:-.5px
+}
+.hdr-title .accent{color:var(--blue)}
+.hdr-sub{font-size:14px;color:var(--text2);margin-top:4px;font-weight:600}
+
+/* ── 2-STAT PILLS ── */
+.stats{display:flex;gap:10px;margin-bottom:18px}
+.stat-pill{
+  flex:1; background:var(--surface);
+  border:2px solid var(--border2);
+  border-radius:100px; padding:10px 18px;
+  display:flex; align-items:center; gap:10px;
+  box-shadow:var(--sh-sm);
+  transition:transform .2s var(--ease-spring),box-shadow .2s
+}
+.stat-pill:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.stat-ico{font-size:22px;flex-shrink:0}
+.stat-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--text3);line-height:1}
+.stat-val{font-family:'Baloo 2',cursive;font-size:22px;font-weight:700;line-height:1.15;
+  transition:transform .25s var(--ease-spring)}
+.stat-val.bump{transform:scale(1.25)}
+
+/* ── TURNS TRACK ── */
+.turns-track{display:flex;gap:5px;justify-content:center;margin-bottom:16px}
+.tdot{
+  width:13px;height:13px;border-radius:50%;
+  background:var(--border2);border:2px solid var(--border2);
+  transition:all .3s var(--ease-spring)
+}
+.tdot.used{background:var(--blue);border-color:var(--blue);transform:scale(.82)}
+.tdot.curr{background:var(--orange);border-color:var(--orange);
+  transform:scale(1.32);box-shadow:0 0 8px rgba(255,140,66,.45)}
+
+/* ── ROBO CARD ── */
+.robo-card{
+  background:var(--surface); border:2px solid var(--border);
+  border-radius:var(--r-lg); padding:14px 16px;
+  display:flex; align-items:flex-start; gap:13px;
+  margin-bottom:14px; box-shadow:var(--sh-sm);
+  position:relative; overflow:hidden
+}
+.robo-card::before{
+  content:''; position:absolute;
+  top:0;left:0;right:0;height:4px;
+  background:linear-gradient(90deg,var(--blue),var(--purple),var(--green))
+}
+.robo-avatar{
+  font-size:42px; flex-shrink:0; line-height:1;
+  transition:all .4s var(--ease-spring);
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.12))
+}
+.robo-avatar.bounce{animation:avatarBounce .5s var(--ease-spring)}
+@keyframes avatarBounce{0%,100%{transform:none}50%{transform:translateY(-10px) scale(1.1)}}
+.robo-avatar.wobble{animation:avatarWobble .45s ease-in-out}
+@keyframes avatarWobble{0%,100%{transform:none}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.robo-bubble{
+  background:var(--blue-l); border:1.5px solid var(--border2);
+  border-radius:var(--r-sm); padding:10px 14px; flex:1;
+  position:relative
+}
+.robo-bubble::before{
+  content:'';position:absolute;
+  left:-8px;top:14px;
+  border:6px solid transparent;border-right-color:var(--border2)
+}
+.robo-bubble::after{
+  content:'';position:absolute;
+  left:-6px;top:15px;
+  border:5px solid transparent;border-right-color:var(--blue-l)
+}
+.robo-txt{font-size:13.5px;font-weight:600;color:var(--text);line-height:1.6;
+  transition:all .3s var(--ease-out)}
+
+/* ── HILL + CURVE CARD ── */
+.curve-card{
+  background:var(--surface); border:2px solid var(--border);
+  border-radius:var(--r-lg); padding:14px 14px 10px;
+  margin-bottom:14px; box-shadow:var(--sh);
+  position:relative
+}
+.curve-hdr{
+  font-family:'Baloo 2',cursive; font-size:14px; font-weight:700;
+  color:var(--text2); margin-bottom:8px;
+  display:flex; align-items:center; justify-content:space-between
+}
+.curve-hint{
+  font-family:'Nunito',sans-serif; font-size:11px;
+  font-weight:600; color:var(--text3)
+}
+#curve-canvas{display:block;width:100%;height:auto;border-radius:10px}
+
+/* ── DISCOVERY + EXPLAINER CARDS ── */
+.discovery{
+  display:none; background:var(--yellow-l);
+  border:2.5px solid var(--yellow); border-radius:var(--r);
+  padding:14px 16px; margin-bottom:14px;
+  animation:cardPop .5s var(--ease-spring)
+}
+.discovery.show{display:block}
+.explainer{
+  display:none; background:var(--purple-l);
+  border:2.5px solid var(--purple); border-radius:var(--r);
+  padding:14px 16px; margin-bottom:14px;
+  animation:cardPop .5s var(--ease-spring)
+}
+.explainer.show{display:block}
+@keyframes cardPop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+.insight-title{
+  font-family:'Baloo 2',cursive; font-size:15px; font-weight:800;
+  margin-bottom:6px
+}
+.insight-body{font-size:13px;font-weight:600;line-height:1.7}
+
+/* ── KNOBS CARD ── */
+.knobs-card{
+  background:var(--surface); border:2px solid var(--border);
+  border-radius:var(--r-lg); padding:16px 16px 14px;
+  margin-bottom:12px; box-shadow:var(--sh-sm)
+}
+.knobs-hdr{
+  font-family:'Baloo 2',cursive; font-size:17px; font-weight:800;
+  color:var(--text); margin-bottom:12px;
+  display:flex; align-items:center; gap:8px
+}
+.knobs-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+
+/* ── SINGLE KNOB ── */
+.knob{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  background:var(--bg); border:2.5px solid var(--border2);
+  border-radius:var(--r); padding:12px 14px; min-width:118px;
+  cursor:pointer;
+  transition:transform .25s var(--ease-spring),border-color .2s,
+             background .2s,box-shadow .25s;
+  position:relative; overflow:hidden
+}
+.knob::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(76,141,255,.07),transparent 65%);
+  opacity:0;transition:opacity .2s
+}
+.knob:hover{transform:translateY(-5px);border-color:var(--blue);
+  box-shadow:var(--sh);}
+.knob:hover::after{opacity:1}
+.knob:active{transform:scale(.93)!important}
+.knob.pos{background:var(--green-l);border-color:var(--green)}
+.knob.neg{background:var(--red-l);border-color:var(--red)}
+.knob-name{font-family:'Baloo 2',cursive;font-size:14px;font-weight:700;color:var(--text2)}
+.knob-effect{
+  font-size:11.5px;font-weight:700;
+  background:var(--surface); border:1.5px solid var(--border2);
+  border-radius:100px; padding:2px 10px; color:var(--text3)
+}
+.knob-effect.big{color:var(--orange);border-color:var(--orange);background:var(--orange-l)}
+.knob-btns{display:flex;gap:6px;margin-top:2px}
+
+/* ── SIGN BUTTONS ── */
+.sbtn{
+  width:50px;height:50px; border:none; border-radius:13px;
+  font-size:24px;font-weight:800; cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s var(--ease-spring),box-shadow .2s;
+  font-family:'Baloo 2',cursive; position:relative; overflow:hidden
+}
+.sbtn::after{
+  content:'';position:absolute;inset:0;border-radius:13px;
+  background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.25),transparent 60%);
+  opacity:0;transition:opacity .15s
+}
+.sbtn:hover{transform:scale(1.18) rotate(-5deg)}
+.sbtn:hover::after{opacity:1}
+.sbtn:active{transform:scale(.86)!important}
+.sbtn.pa{background:var(--green);color:#fff;box-shadow:0 4px 14px rgba(60,200,122,.4)}
+.sbtn.pi{background:#D4F5E4;color:rgba(60,200,122,.45)}
+.sbtn.na{background:var(--red);color:#fff;box-shadow:0 4px 14px rgba(255,87,87,.4)}
+.sbtn.ni{background:#FFD8D8;color:rgba(255,87,87,.4)}
+
+/* ── PREVIEW BADGE ── */
+#preview-wrap{min-height:0;transition:all .3s}
+.pbadge{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:100px;padding:9px 18px;
+  font-size:13.5px;font-weight:700;
+  animation:badgePop .35s var(--ease-spring)
+}
+@keyframes badgePop{from{opacity:0;transform:scale(.75) translateY(8px)}to{opacity:1;transform:none}}
+.pbadge.dn{background:var(--green-l);border:2px solid var(--green);color:#1A6A40}
+.pbadge.up{background:var(--red-l);border:2px solid var(--red);color:#9A2020}
+.pbadge-lbl{font-family:'Baloo 2',cursive;font-size:14px;font-weight:700}
+.pbadge-delta{font-family:monospace;font-size:12px;opacity:.75}
+
+/* ── FEEDBACK ── */
+.fb{
+  border-radius:var(--r-sm);padding:11px 15px;
+  font-size:13.5px;font-weight:600;line-height:1.55;
+  animation:fbPop .4s var(--ease-spring);margin-top:10px
+}
+@keyframes fbPop{from{opacity:0;transform:scale(.88) translateY(8px)}to{opacity:1;transform:none}}
+.fb-good   {background:var(--green-l); border:2px solid var(--green);  color:#1A6A40}
+.fb-bad    {background:var(--red-l);   border:2px solid var(--red);    color:#9A2020}
+.fb-neutral{background:var(--blue-l);  border:2px solid var(--border2);color:#1A4A9A}
+.fb-turbo  {background:var(--purple-l);border:2px solid var(--purple); color:#5A1AA0}
+
+/* ── COMMIT BUTTON ── */
+.commit-btn{
+  width:100%; border:none; border-radius:var(--r);
+  background:linear-gradient(135deg,var(--blue),#72AAFF);
+  color:#fff; font-family:'Baloo 2',cursive;
+  font-size:18px;font-weight:700; padding:16px;
+  cursor:pointer; letter-spacing:.3px;
+  box-shadow:0 6px 22px rgba(76,141,255,.4);
+  transition:transform .25s var(--ease-spring),box-shadow .25s;
+  position:relative;overflow:hidden
+}
+.commit-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),transparent);
+  opacity:0;transition:opacity .2s
+}
+.commit-btn:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(76,141,255,.55)}
+.commit-btn:hover::before{opacity:1}
+.commit-btn:active{transform:scale(.96)}
+.commit-btn:disabled{opacity:.38;cursor:not-allowed;transform:none!important;box-shadow:none}
+
+/* ── LOADING ── */
+.loading{
+  display:none;align-items:center;justify-content:center;gap:10px;
+  background:var(--blue-l);border:2px solid var(--border2);
+  border-radius:100px;padding:11px 18px;
+  font-size:13.5px;font-weight:700;color:var(--blue);width:100%
+}
+.loading.show{display:flex}
+.spin{width:16px;height:16px;border-radius:50%;flex-shrink:0;
+  border:2.5px solid rgba(76,141,255,.25);
+  border-top-color:var(--blue);animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── BRAIN SECTION (collapsible) ── */
+.brain-wrap{
+  background:var(--surface);border:2px solid var(--border);
+  border-radius:var(--r-lg);margin-top:14px;overflow:hidden;box-shadow:var(--sh-sm)
+}
+.brain-toggle{
+  width:100%;background:none;border:none;padding:14px 18px;
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  font-family:'Baloo 2',cursive;font-size:15px;font-weight:700;color:var(--text);
+  transition:background .2s
+}
+.brain-toggle:hover{background:var(--bg)}
+.brain-arrow{font-size:14px;transition:transform .3s var(--ease-out);color:var(--text3)}
+.brain-open .brain-arrow{transform:rotate(180deg)}
+.brain-body{max-height:0;overflow:hidden;transition:max-height .45s var(--ease-out)}
+.brain-open .brain-body{max-height:600px}
+.brain-inner{padding:0 16px 18px}
+
+/* ── BRAIN EXPLAINER BOXES ── */
+.brain-legend{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  margin-bottom:12px
+}
+.bl-item{
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);padding:9px 11px;
+  font-size:12px;font-weight:600;color:var(--text2);line-height:1.5
+}
+.bl-item strong{display:block;font-size:12.5px;color:var(--text);margin-bottom:2px}
+#net-canvas{display:block;width:100%;max-width:360px;margin:0 auto;height:auto}
+
+/* ── WIN SCREEN ── */
+#win{
+  position:fixed;inset:0;z-index:400;
+  display:none;align-items:center;justify-content:center;
+  background:rgba(20,30,50,.6);backdrop-filter:blur(10px)
+}
+#win.show{display:flex;animation:fadeIn .4s var(--ease-out)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.win-box{
+  background:var(--surface);border:3px solid var(--yellow);
+  border-radius:var(--r-lg);padding:42px 38px;text-align:center;
+  max-width:460px;width:93vw;
+  box-shadow:0 0 60px rgba(245,200,66,.2),var(--sh-lg);
+  animation:winPop .55s var(--ease-spring)
+}
+@keyframes winPop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.win-trophy{font-size:68px;display:block;margin-bottom:10px;
+  animation:trophyRock 2s ease-in-out infinite}
+@keyframes trophyRock{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.1)}}
+.win-title{font-family:'Baloo 2',cursive;font-size:32px;font-weight:800;color:var(--text);margin-bottom:5px}
+.win-sub{font-size:15px;font-weight:600;color:var(--text2);margin-bottom:20px}
+.win-explain{
+  background:var(--yellow-l);border:2px solid var(--yellow);
+  border-radius:var(--r);padding:15px 18px;text-align:left;margin-bottom:18px
+}
+.win-explain-title{font-family:'Baloo 2',cursive;font-size:15px;font-weight:800;color:#9A6000;margin-bottom:7px}
+.win-explain-body{font-size:13px;font-weight:600;color:#7A4800;line-height:1.75}
+.win-stars{font-size:36px;letter-spacing:5px;margin-bottom:10px}
+.win-score{font-family:'Baloo 2',cursive;font-size:18px;font-weight:700;color:var(--green);margin-bottom:22px}
+.win-btn{
+  background:linear-gradient(135deg,var(--blue),#72AAFF);
+  border:none;border-radius:var(--r-sm);color:#fff;
+  font-family:'Baloo 2',cursive;font-size:17px;font-weight:700;
+  padding:14px 42px;cursor:pointer;
+  box-shadow:0 6px 22px rgba(76,141,255,.4);
+  transition:all .25s var(--ease-spring)
+}
+.win-btn:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 12px 32px rgba(76,141,255,.6)}
+
+/* ── CONFETTI ── */
+.cf{position:fixed;pointer-events:none;z-index:600;
+  animation:cfFall var(--dur) var(--delay) cubic-bezier(.2,.1,.2,1) forwards}
+@keyframes cfFall{0%{transform:translateY(-20px) rotate(0);opacity:1}
+  100%{transform:translateY(110vh) translateX(var(--dx)) rotate(var(--rot));opacity:0}}
+
+/* ── ONBOARDING ── */
+#onboard{
+  position:fixed;inset:0;z-index:500;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(15,25,45,.55);backdrop-filter:blur(12px)
+}
+.ob-card{
+  width:min(520px,93vw);background:var(--surface);
+  border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.22),0 0 0 2px var(--border);
+  animation:obIn .55s var(--ease-spring)
+}
+@keyframes obIn{from{opacity:0;transform:scale(.6) translateY(40px)}to{opacity:1;transform:none}}
+.ob-stripe{height:5px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--green))}
+.ob-body{padding:36px 36px 30px;text-align:center;transition:background .4s}
+.ob-emoji{font-size:72px;display:block;margin-bottom:14px;
+  animation:emojiDance 2.5s ease-in-out infinite;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.12))}
+@keyframes emojiDance{
+  0%,100%{transform:translateY(0) rotate(-2deg) scale(1)}
+  35%{transform:translateY(-17px) rotate(5deg) scale(1.08)}
+  65%{transform:translateY(-7px) rotate(-3deg) scale(1.04)}}
+.ob-title{font-family:'Baloo 2',cursive;font-size:27px;font-weight:800;
+  color:var(--text);margin-bottom:12px}
+.ob-text{font-size:15.5px;font-weight:600;color:var(--text2);
+  line-height:1.65;margin-bottom:11px}
+.ob-sub{
+  background:var(--blue-l);border:1.5px solid var(--border2);
+  border-radius:var(--r-sm);padding:9px 14px;
+  font-size:13px;font-weight:700;color:var(--blue);
+  display:inline-block
+}
+.ob-dots{display:flex;justify-content:center;gap:7px;margin:20px 0 22px}
+.ob-dot{height:7px;border-radius:4px;cursor:pointer;background:var(--border2);
+  transition:all .35s var(--ease-spring)}
+.ob-dot.on{background:var(--blue)}
+.ob-nav{display:flex;gap:10px;justify-content:center}
+.ob-back{
+  background:var(--bg);border:2px solid var(--border2);
+  border-radius:14px;color:var(--text2);
+  font-size:14px;font-weight:700;padding:12px 24px;
+  cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s
+}
+.ob-back:hover{border-color:var(--blue);color:var(--blue)}
+.ob-next{
+  background:var(--blue);border:none;border-radius:14px;color:#fff;
+  font-size:14px;font-weight:700;padding:12px 30px;
+  cursor:pointer;font-family:'Nunito',sans-serif;
+  box-shadow:0 5px 18px rgba(76,141,255,.4);
+  transition:all .22s var(--ease-spring)
+}
+.ob-next:hover{transform:scale(1.05)}
+.ob-go{
+  background:linear-gradient(135deg,var(--green),#48E87A);
+  border:none;border-radius:14px;color:#fff;
+  font-family:'Baloo 2',cursive;font-size:16px;font-weight:700;
+  padding:13px 34px;cursor:pointer;
+  box-shadow:0 6px 22px rgba(60,200,122,.45);
+  transition:all .25s var(--ease-spring)
+}
+.ob-go:hover{transform:scale(1.07) translateY(-2px);box-shadow:0 12px 30px rgba(60,200,122,.6)}
+
+@media(max-width:500px){
+  .ob-body{padding:24px 20px 22px}
+  .ob-title{font-size:22px}
+  .ob-text{font-size:14px}
+  .brain-legend{grid-template-columns:1fr}
+  .knob{min-width:90px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ ONBOARDING ══════════════════════════════════ -->
+<div id="onboard">
+  <div class="ob-card">
+    <div class="ob-stripe"></div>
+    <div class="ob-body" id="ob-body"></div>
+  </div>
+</div>
+
+<!-- ══ WIN SCREEN ════════════════════════════════ -->
+<div id="win">
+  <div class="win-box">
+    <span class="win-trophy">🏆</span>
+    <div class="win-title">You Did It! 🎉</div>
+    <div class="win-sub" id="win-sub"></div>
+    <div class="win-explain">
+      <div class="win-explain-title">💡 What you just discovered</div>
+      <div class="win-explain-body" id="win-body"></div>
+    </div>
+    <div class="win-stars" id="win-stars"></div>
+    <div class="win-score" id="win-score"></div>
+    <button class="win-btn" onclick="G.reset()">Play Again ↺</button>
+  </div>
+</div>
+
+<!-- ══ APP ════════════════════════════════════════ -->
+<div class="app" id="app">
+
+  <!-- Header -->
+  <div class="hdr">
+    <h1 class="hdr-title">🎱 Neural Ball <span class="accent">Roller</span></h1>
+    <p class="hdr-sub">Help Robo learn — and discover how AI works along the way!</p>
+  </div>
+
+  <!-- 2 Stats Only -->
+  <div class="stats">
+    <div class="stat-pill" style="border-color:#FFBF7A;background:#FFF8EF">
+      <span class="stat-ico">🎯</span>
+      <div>
+        <div class="stat-lbl" style="color:#B26000">Mistake Level</div>
+        <div class="stat-val" style="color:#C05000" id="s-loss">—</div>
+      </div>
+    </div>
+    <div class="stat-pill" style="border-color:#C4B5FD;background:#F5F0FF">
+      <span class="stat-ico">⏳</span>
+      <div>
+        <div class="stat-lbl" style="color:#6D35C8">Turns Left</div>
+        <div class="stat-val" style="color:var(--purple)" id="s-turns">10</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Turn progress dots -->
+  <div class="turns-track" id="turns-track"></div>
+
+  <!-- Robo -->
+  <div class="robo-card">
+    <div class="robo-avatar" id="robo-avatar">🤔</div>
+    <div class="robo-bubble">
+      <div class="robo-txt" id="robo-txt">I'm Robo — and I'm making lots of mistakes right now! Turn my knobs to help me roll the ball downhill and learn!</div>
+    </div>
+  </div>
+
+  <!-- Hill + Curve -->
+  <div class="curve-card">
+    <div class="curve-hdr">
+      📉 Mistake Level over Time
+      <span class="curve-hint">dashed line = preview of your next move</span>
+    </div>
+    <canvas id="curve-canvas" width="680" height="240"></canvas>
+    <div style="display:flex;gap:14px;margin-top:8px;font-size:11.5px;font-weight:700;
+      color:var(--text3);flex-wrap:wrap;padding:0 2px">
+      <span>🟢 good move</span>
+      <span>🔴 bad move</span>
+      <span>🔵 Robo's auto-step</span>
+    </div>
+  </div>
+
+  <!-- Discovery Moment (shows after turn 3) -->
+  <div class="discovery" id="discovery">
+    <div class="insight-title" style="color:#9A6000">💡 Did you notice something?</div>
+    <div class="insight-body" style="color:#7A5000">
+      When the orange arrow in Robo's brain pointed <strong>→ right</strong>, choosing <strong>− (left)</strong> made the ball go DOWN.<br><br>
+      That's because you're moving <strong>opposite to the slope</strong> — the direction that would make things worse.<br><br>
+      🧠 <strong>Scientists call this "Gradient Descent."</strong> It's literally how ChatGPT, Google Translate, and every other AI was trained!
+    </div>
+  </div>
+
+  <!-- Layer 2 explainer (shows after turn 5) -->
+  <div class="explainer" id="explainer">
+    <div class="insight-title" style="color:#5A1AA0">🔬 Going deeper: What are those weights?</div>
+    <div class="insight-body" style="color:#42127A">
+      Each "knob" you're turning is called a <strong>weight</strong>. Robo's neural network has hundreds of them.<br><br>
+      The network learns by computing which direction each weight should move to reduce mistakes — that direction is the <strong>gradient</strong>. Moving opposite to it is the core loop of all of AI.<br><br>
+      The orange arrows on the neurons show the gradient direction. You're doing the job of the optimizer!
+    </div>
+  </div>
+
+  <!-- Knobs -->
+  <div class="knobs-card">
+    <div class="knobs-hdr">🎛️ <span id="knobs-hdr-txt">Turn Robo's Knob</span></div>
+    <div class="knobs-row" id="knobs-row"></div>
+    <div id="preview-wrap"></div>
+    <div id="fb-wrap"></div>
+  </div>
+
+  <!-- Action -->
+  <button class="commit-btn" id="commit-btn" onclick="G.handleAction()">▶ Commit &amp; Run!</button>
+  <div class="loading" id="loading">
+    <div class="spin"></div>
+    <span id="loading-txt">Robo is learning… watch the graph!</span>
+  </div>
+
+  <!-- Brain (collapsible) -->
+  <div class="brain-wrap" id="brain-wrap">
+    <button class="brain-toggle" onclick="toggleBrain()">
+      <span>🧠 Peek Inside Robo's Brain <span style="font-family:Nunito;font-size:12px;font-weight:600;color:var(--text3)">(optional — for the curious!)</span></span>
+      <span class="brain-arrow">▼</span>
+    </button>
+    <div class="brain-body">
+      <div class="brain-inner">
+        <!-- Legend boxes -->
+        <div class="brain-legend">
+          <div class="bl-item">
+            <strong>⭕ Neurons (circles)</strong>
+            Each circle is a tiny decision-maker. It receives signals, mixes them, and passes a result along.
+          </div>
+          <div class="bl-item">
+            <strong>🔗 Connections (lines)</strong>
+            Lines carry signals between neurons. The <em>thickness</em> of a signal depends on the weights.
+          </div>
+          <div class="bl-item">
+            <strong>✨ Gold neurons</strong>
+            These are the ones your knobs control! Flip + or − to change how strong those connections are.
+          </div>
+          <div class="bl-item">
+            <strong>→ Orange arrows</strong>
+            These show the <em>gradient</em> — the uphill direction. You push the <em>opposite way</em> to learn!
+          </div>
+        </div>
+        <canvas id="net-canvas" width="360" height="220"></canvas>
+        <!-- Signal flow explanation -->
+        <div style="text-align:center;margin-top:10px;font-size:12px;font-weight:600;
+          color:var(--text3);line-height:1.7">
+          ✨ Signals flow <strong>left → right</strong> through the layers each time Robo makes a prediction.<br>
+          The layers on the right automatically adjust — your 3 knobs steer Layer 1!
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// MATH ENGINE
+// ═══════════════════════════════════════════════════════════
+const relu=x=>Math.max(0,x), rd=x=>x>0?1:0;
+const T=(x,y)=>0.5*x*x+0.8*y*y+0.3*x*y;
+const HIDDEN=3; // number of hidden neurons used by the approximator
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function mkNet(){
+  const s=.35;
+  return{
+    // 2 → HIDDEN
+    W1:Array.from({length:HIDDEN},()=>[randn()*s,randn()*s]),
+    b1:Array(HIDDEN).fill(0),
+    // HIDDEN → 1
+    W2:[Array.from({length:HIDDEN},()=>randn()*s)],
+    b2:[0],
+  };
+}
+function mkSamps(n=50){return Array.from({length:n},()=>[(Math.random()-.5)*4,(Math.random()-.5)*4])}
+function fwd(net,samps){
+  const{W1,b1,W2,b2}=net;
+  return samps.map(([x,y])=>{
+    const z1=W1.map((w,i)=>w[0]*x+w[1]*y+b1[i]);
+    const a1=z1.map(relu);
+    const out=W2[0].reduce((s,w,j)=>s+w*a1[j],0)+b2[0];
+    return{x,y,z1,a1,out};
+  });
+}
+function lossGrad(net,samps){
+  const res=fwd(net,samps),tgts=samps.map(([x,y])=>T(x,y)),N=samps.length;
+  const loss=res.reduce((s,r,i)=>s+(r.out-tgts[i])**2,0)/N;
+  const gW1=net.W1.map(r=>r.map(()=>0));
+  const gb1=Array(HIDDEN).fill(0);
+  const gW2=[net.W2[0].map(()=>0)];
+  const gb2=[0];
+  for(let n=0;n<N;n++){
+    const{x,y,z1,a1,out}=res[n];
+    const dL=2/N*(out-tgts[n]);
+    // Output layer grads
+    for(let j=0;j<HIDDEN;j++)gW2[0][j]+=dL*a1[j];
+    gb2[0]+=dL;
+    // Backprop into first (and only) hidden layer
+    const da1=Array(HIDDEN).fill(0);
+    for(let j=0;j<HIDDEN;j++)da1[j]+=dL*net.W2[0][j];
+    const dz1=da1.map((d,j)=>d*rd(z1[j]));
+    for(let i=0;i<HIDDEN;i++){
+      gW1[i][0]+=dz1[i]*x;
+      gW1[i][1]+=dz1[i]*y;
+      gb1[i]+=dz1[i];
+    }
+  }
+  return{loss,g:{gW1,gb1,gW2,gb2}}
+}
+function pickS(g,n=3){return g.gW1.map((r,i)=>({i,m:Math.sqrt(r[0]**2+r[1]**2)})).sort((a,b)=>b.m-a.m).slice(0,n).map(x=>x.i)}
+function applyUpdate(net, g, steer, signs, LR_good = 0.04, ratioBad = 3) {
+  // Deep copy so we don't mutate in-place
+  const nn = JSON.parse(JSON.stringify(net));
+  let ok = 0;
+
+  // How strong is a "bad" (uphill) move vs a good (downhill) one
+  const LR_bad = LR_good * ratioBad;  // 3× is enough with at most 3 knobs
+
+  for (let i = 0; i < HIDDEN; i++) {
+    if (!steer.includes(i)) {
+      // Non‑steerable hidden neurons: FROZEN during user step
+      continue;
+    }
+
+    const si = steer.indexOf(i);      // which knob index
+    const userSign = signs[si];       // +1 or −1 from UI
+
+    // "Uphill" (gradient) direction on this neuron (use W1[i][0] as reference)
+    const gradSign = g.gW1[i][0] >= 0 ? +1 : -1;
+    // "Descent" choice is opposite to gradient
+    const descentSign = -gradSign;
+
+    const userIsGood = userSign === descentSign;
+    if (userIsGood) ok++;
+
+    // Good = descent (−∇L), Bad = ascent (+∇L)
+    const stepDir  = userIsGood ? -1 : +1;          // -grad vs +grad
+    const stepSize = userIsGood ? LR_good : LR_bad; // smaller vs larger
+
+    // Update all params belonging to this neuron
+    for (let k = 0; k < 2; k++) {
+      nn.W1[i][k] += stepDir * stepSize * g.gW1[i][k];
+    }
+    nn.b1[i] += stepDir * stepSize * g.gb1[i];
+  }
+
+  // NOTE: We do NOT update W1 for non-steer indices, or W2 / b2 at all.
+  // They only change in your Adam auto-optimizer, not during knob steps.
+
+  return { nn, ok };
+}
+// Full Adam optimizer (turbo finale)
+function adamAll(net,samps,steps=250,lr=0.09){
+  const nn=JSON.parse(JSON.stringify(net));const b1=0.9,b2=0.999,eps=1e-8;
+  const mW1=nn.W1.map(r=>r.map(()=>0)),vW1=nn.W1.map(r=>r.map(()=>0));
+  const mb1=Array(HIDDEN).fill(0),vb1=Array(HIDDEN).fill(0);
+  const mW2=[nn.W2[0].map(()=>0)],vW2=[nn.W2[0].map(()=>0)];
+  const mb2=[0],vb2=[0];
+  const u=(p,m,v,gv,s)=>{const mc=b1*m+(1-b1)*gv,vc=b2*v+(1-b2)*gv*gv;return{p:p-lr*(mc/(1-b1**s))/(Math.sqrt(vc/(1-b2**s))+eps),m:mc,v:vc}};
+  for(let s=1;s<=steps;s++){
+    const{g}=lossGrad(nn,samps);
+    for(let i=0;i<HIDDEN;i++){
+      for(let k=0;k<2;k++){
+        const r=u(nn.W1[i][k],mW1[i][k],vW1[i][k],g.gW1[i][k],s);
+        nn.W1[i][k]=r.p;mW1[i][k]=r.m;vW1[i][k]=r.v;
+      }
+      const rb=u(nn.b1[i],mb1[i],vb1[i],g.gb1[i],s);
+      nn.b1[i]=rb.p;mb1[i]=rb.m;vb1[i]=rb.v;
+    }
+    for(let j=0;j<HIDDEN;j++){
+      const r=u(nn.W2[0][j],mW2[0][j],vW2[0][j],g.gW2[0][j],s);
+      nn.W2[0][j]=r.p;mW2[0][j]=r.m;vW2[0][j]=r.v;
+    }
+    const rb=u(nn.b2[0],mb2[0],vb2[0],g.gb2[0],s);
+    nn.b2[0]=rb.p;mb2[0]=rb.m;vb2[0]=rb.v;
+    if(lossGrad(nn,samps).loss<0.003)break;
+  }
+  return nn
+}
+// Quick Adam (auto-step between user turns)
+function adamQ(net,samps,steer,steps=80,lr=0.055){
+  const nn=JSON.parse(JSON.stringify(net));const b1=0.9,b2=0.999,eps=1e-8;
+  const mW1=nn.W1.map(r=>r.map(()=>0)),vW1=nn.W1.map(r=>r.map(()=>0));
+  const mb1=Array(HIDDEN).fill(0),vb1=Array(HIDDEN).fill(0);
+  const mW2=[nn.W2[0].map(()=>0)],vW2=[nn.W2[0].map(()=>0)];
+  const mb2=[0],vb2=[0];
+  const u=(p,m,v,gv,s)=>{const mc=b1*m+(1-b1)*gv,vc=b2*v+(1-b2)*gv*gv;return{p:p-lr*(mc/(1-b1**s))/(Math.sqrt(vc/(1-b2**s))+eps),m:mc,v:vc}};
+  for(let s=1;s<=steps;s++){
+    const{g}=lossGrad(nn,samps);
+    for(let i=0;i<HIDDEN;i++){
+      if(steer.includes(i))continue;
+      for(let k=0;k<2;k++){
+        const r=u(nn.W1[i][k],mW1[i][k],vW1[i][k],g.gW1[i][k],s);
+        nn.W1[i][k]=r.p;mW1[i][k]=r.m;vW1[i][k]=r.v;
+      }
+      const rb=u(nn.b1[i],mb1[i],vb1[i],g.gb1[i],s);
+      nn.b1[i]=rb.p;mb1[i]=rb.m;vb1[i]=rb.v;
+    }
+    for(let j=0;j<HIDDEN;j++){
+      const r=u(nn.W2[0][j],mW2[0][j],vW2[0][j],g.gW2[0][j],s);
+      nn.W2[0][j]=r.p;mW2[0][j]=r.m;vW2[0][j]=r.v;
+    }
+    const rb=u(nn.b2[0],mb2[0],vb2[0],g.gb2[0],s);
+    nn.b2[0]=rb.p;mb2[0]=rb.m;vb2[0]=rb.v;
+    if(lossGrad(nn,samps).loss<0.008)break;
+  }
+  return nn
+}
+
+// ═══════════════════════════════════════════════════════════
+// SPRING PHYSICS
+// ═══════════════════════════════════════════════════════════
+class Spring{constructor(v=0,k=160,d=20){this.v=v;this.t=v;this.vel=0;this.k=k;this.d=d}step(dt){const a=(-this.k*(this.v-this.t)-this.d*this.vel);this.vel+=a*dt;this.v+=this.vel*dt}get settled(){return Math.abs(this.v-this.t)<.0005&&Math.abs(this.vel)<.0005}}
+const bSY=new Spring(0,180,22); // ball Y (loss value)
+
+function lerp(from,to,dur,cb){
+  const s=performance.now();
+  function f(now){const t=Math.min((now-s)/dur,1),e=1-Math.pow(1-t,4);cb(from+(to-from)*e);if(t<1)requestAnimationFrame(f);else cb(to)}
+  requestAnimationFrame(f)
+}
+
+// Ball expression physics
+let ballBounce=0,ballWobble=0,ballAnimRAF=null;
+function triggerBall(good){
+  if(good){ballBounce=1}else{ballWobble=1}
+  if(ballAnimRAF)cancelAnimationFrame(ballAnimRAF);
+  let lt=null;
+  function tick(now){if(!lt){lt=now;ballAnimRAF=requestAnimationFrame(tick);return}const dt=(now-lt)/1000;lt=now;ballBounce=Math.max(0,ballBounce-.038);ballWobble=Math.max(0,ballWobble-.022);drawCurve();if(ballBounce>0||ballWobble>0)ballAnimRAF=requestAnimationFrame(tick);else ballAnimRAF=null}
+  ballAnimRAF=requestAnimationFrame(tick)
+}
+
+// Signal pulse through network
+let pulsePhase=0,pulseActive=false;
+function triggerPulse(){
+  pulsePhase=0;pulseActive=true;
+  let lt=null;
+  function tick(now){if(!lt){lt=now;requestAnimationFrame(tick);return}const dt=(now-lt)/1000;lt=now;pulsePhase=Math.min(1,pulsePhase+dt*1.15);drawNet();if(pulsePhase<1)requestAnimationFrame(tick);else{pulseActive=false;drawNet()}}
+  requestAnimationFrame(tick)
+}
+
+// ═══════════════════════════════════════════════════════════
+// GAME ENGINE  G
+// ═══════════════════════════════════════════════════════════
+const G=(()=>{
+  let net,samps,loss,grads,steer,signs,hist;
+  let turns,phase,previewL,dispLoss;
+  let activeKnobs=1,score=0,stars=0,totalUserTurns=0;
+  let pulseSet=new Set(),pulseTimer=null;
+
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+  function init(){
+    samps=mkSamps(50);net=mkNet();
+    const{loss:l,g}=lossGrad(net,samps);
+    loss=l;dispLoss=l;bSY.v=l;bSY.t=l;bSY.vel=0;
+    grads=g;activeKnobs=1;steer=pickS(g,1);signs=[1];
+    hist=[{loss:l,wasUser:false,improved:true}];
+    turns=10;phase='idle';previewL=null;
+    score=0;stars=0;totalUserTurns=0;
+    pulseSet.clear();
+    document.getElementById('discovery').classList.remove('show');
+    document.getElementById('explainer').classList.remove('show');
+    document.getElementById('brain-wrap').classList.remove('brain-open');
+    updateUI();drawCurve();drawNet();computePreview();
+    document.getElementById('app').classList.add('visible');
+    renderTurnTrack();
+  }
+
+  function reset(){
+    document.getElementById('win').classList.remove('show');
+    clearCf();init();
+  }
+
+  function computePreview(){
+    if(!grads||!steer.length||phase!=='idle'){setPreviewBadge(null);return}
+    const{nn}=applyUpdate(net,grads,steer,signs);
+    const{loss:pl}=lossGrad(nn,samps);
+    previewL=pl;setPreviewBadge(pl-loss);drawCurve();
+  }
+
+  function flip(si){
+    if(phase!=='idle')return;
+    signs[si]*=-1;
+    const ni=steer[si];pulseSet.add(`1-${ni}`);
+    if(pulseTimer)clearTimeout(pulseTimer);
+    pulseTimer=setTimeout(()=>{pulseSet.clear();drawNet()},600);
+    renderKnobs();drawNet();computePreview();
+  }
+
+  function handleAction(){if(phase==='idle')runUserTurn()}
+
+  async function runUserTurn(){
+    phase='animating';previewL=null;setPreviewBadge(null);updateUI();
+
+    const LR=0.055*Math.exp(-totalUserTurns*.035);
+    const{loss:ol,g}=lossGrad(net,samps);
+    const{nn,ok}=applyUpdate(net,g,steer,signs,LR);
+    const{loss:nl}=lossGrad(nn,samps);
+    const imp=nl<ol;
+
+    // Pulse network
+    for(const n of steer)pulseSet.add(`1-${n}`);
+    if(pulseTimer)clearTimeout(pulseTimer);
+    pulseTimer=setTimeout(()=>{pulseSet.clear();drawNet()},900);
+    triggerPulse();
+
+    // Animate ball spring + number simultaneously
+    bSY.t=nl;
+    triggerBall(imp);
+    lerp(ol,nl,1100,v=>{dispLoss=v;refreshLossNum()});
+
+    await wait(1150);
+
+    net=nn;loss=nl;
+    hist.push({loss:nl,wasUser:true,improved:imp});
+    turns--;totalUserTurns++;
+    if(imp){score+=ok*18;if(ok===activeKnobs)stars=Math.min(3,stars+1)}
+
+    // Progressive difficulty
+    if(activeKnobs<3&&totalUserTurns>=activeKnobs*2)
+      activeKnobs=Math.min(3,activeKnobs+1);
+
+    // Feedback + Robo expression
+    if(imp){
+      setFb('fb-good',`🎉 The ball rolled DOWN! Mistake level dropped by ${(ol-nl).toFixed(3)}.${ok===steer.length?' 🌟 All knobs correct!':''}`);
+      setRobo('🙂','avatarBounce',ok===steer.length?'"YES! That was perfect! I can feel myself getting smarter!"':'"Good job! The ball moved down — I\'m learning!"');
+    }else{
+      setFb('fb-bad',`😬 The ball went UP by ${(nl-ol).toFixed(3)}. That direction made things worse! Try the other sign.`);
+      setRobo('😬','avatarWobble','"Oof! That pushed me the wrong way. Check the dashed preview line before committing next time!"');
+    }
+
+    updateUI();renderTurnTrack();
+
+    // Win check
+    if(nl<0.07){await finish(nl,true);return}
+    if(turns<=0){await turboFinale(nn,nl);return}
+
+    // Discovery moment at turn 3
+    if(totalUserTurns===3){
+      await wait(350);
+      const disc=document.getElementById('discovery');
+      disc.classList.add('show');
+      disc.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+    // Deeper explainer at turn 5
+    if(totalUserTurns===5){
+      document.getElementById('explainer').classList.add('show');
+      // Auto-open brain section to show it
+      document.getElementById('brain-wrap').classList.add('brain-open');
+    }
+
+    // Prepare next round — no auto optimizer until all user turns are used
+    const{g:fg}=lossGrad(net,samps);
+    steer=pickS(fg,activeKnobs);signs=Array(activeKnobs).fill(1);grads=fg;
+    phase='idle';
+
+    setFb('fb-neutral',`✅ Your turn! ${turns} turn${turns!==1?'s':''} left.${turns<=3?' Make them count!':''}`);
+    setRobo('🙂','',turns<=3?`"Almost there — only ${turns} more turns! Check the preview!"`:`"What next? Set the knobs and commit!"`);
+    updateUI();drawCurve();drawNet();computePreview();
+  }
+
+  async function turboFinale(startNet,startLoss){
+    phase='turbo';
+    setFb('fb-turbo',"🚀 TURBO MODE — Robo's Adam optimizer takes over!");
+    setRobo('🚀','','Watch this! My turbo-brain is taking over to finish the job! 🔥');
+    document.getElementById('loading-txt').textContent='Adam optimizer running…';
+    updateUI();
+
+    let tempNet=JSON.parse(JSON.stringify(startNet)),curLoss=startLoss;
+    const b1=0.9,b2=0.999,eps=1e-8,lr=0.09;
+    const mk=()=>({
+      W1:tempNet.W1.map(r=>r.map(()=>0)),
+      b1:Array(HIDDEN).fill(0),
+      W2:[tempNet.W2[0].map(()=>0)],
+      b2:[0],
+    });
+    const ms=mk(),vs=mk();
+
+    for(let chunk=0;chunk<12;chunk++){
+      for(let s=1;s<=15;s++){
+        const t=chunk*15+s;const{g}=lossGrad(tempNet,samps);
+        const u=(p,m,v,gv)=>{const mc=b1*m+(1-b1)*gv,vc=b2*v+(1-b2)*gv*gv;return{p:p-lr*(mc/(1-b1**t))/(Math.sqrt(vc/(1-b2**t))+eps),m:mc,v:vc}};
+        for(let i=0;i<HIDDEN;i++){
+          for(let k=0;k<2;k++){
+            const r=u(tempNet.W1[i][k],ms.W1[i][k],vs.W1[i][k],g.gW1[i][k]);
+            tempNet.W1[i][k]=r.p;ms.W1[i][k]=r.m;vs.W1[i][k]=r.v;
+          }
+          const rb=u(tempNet.b1[i],ms.b1[i],vs.b1[i],g.gb1[i]);
+          tempNet.b1[i]=rb.p;ms.b1[i]=rb.m;vs.b1[i]=rb.v;
+        }
+        for(let j=0;j<HIDDEN;j++){
+          const r=u(tempNet.W2[0][j],ms.W2[0][j],vs.W2[0][j],g.gW2[0][j]);
+          tempNet.W2[0][j]=r.p;ms.W2[0][j]=r.m;vs.W2[0][j]=r.v;
+        }
+        const rb=u(tempNet.b2[0],ms.b2[0],vs.b2[0],g.gb2[0]);
+        tempNet.b2[0]=rb.p;ms.b2[0]=rb.m;vs.b2[0]=rb.v;
+      }
+      const{loss:cl}=lossGrad(tempNet,samps);
+      hist.push({loss:cl,wasUser:false,improved:true});
+      bSY.t=cl;lerp(curLoss,cl,340,v=>{dispLoss=v;refreshLossNum()});
+      curLoss=cl;await wait(380);
+      if(cl<0.003)break;
+    }
+    net=tempNet;loss=curLoss;
+    await finish(curLoss,false);
+  }
+
+  async function finish(finalL,userWon){
+    phase='won';
+    lerp(finalL,.001,1400,v=>{dispLoss=v;refreshLossNum()});
+    bSY.t=.001;setRobo('🎉','avatarBounce','"I reached the valley!! I\'m so much smarter now! Thank you!!"');
+    await wait(1600);showWin(userWon);
+  }
+
+  // ── UI FUNCTIONS ────────────────────────────────
+
+  function updateUI(){
+    document.getElementById('s-turns').textContent=Math.max(0,turns);
+    const btn=document.getElementById('commit-btn'),ldg=document.getElementById('loading');
+    if(phase==='animating'||phase==='turbo'){btn.style.display='none';ldg.classList.add('show')}
+    else if(phase==='idle'){btn.style.display='block';ldg.classList.remove('show');btn.disabled=false;btn.textContent='▶ Commit & Run!'}
+    else{btn.style.display='none';ldg.classList.remove('show')}
+    // knobs header
+    const k=activeKnobs;
+    document.getElementById('knobs-hdr-txt').textContent=k===1?'Turn Robo\'s Knob':k===2?'Turn Robo\'s 2 Knobs':'Turn Robo\'s 3 Knobs';
+    renderKnobs();drawNet();
+  }
+
+  function refreshLossNum(){
+    const el=document.getElementById('s-loss');
+    el.textContent=dispLoss!=null?dispLoss.toFixed(3):'—';
+  }
+
+  function renderTurnTrack(){
+    const el=document.getElementById('turns-track');
+    el.innerHTML=Array.from({length:10},(_,i)=>{
+      const used=i<(10-turns),curr=i===(10-turns)&&phase==='idle';
+      return`<div class="tdot${used?' used':''}${curr?' curr':''}"></div>`;
+    }).join('');
+  }
+
+  function renderKnobs(){
+    const row=document.getElementById('knobs-row'),dis=phase!=='idle';
+    row.innerHTML=steer.map((ni,si)=>{
+      const s=signs[si],big=grads&&Math.abs(grads.gW1[ni][0])>.08;
+      const names=['Knob A','Knob B','Knob C'];
+      return`<div class="knob${s===1?' pos':' neg'}" onclick="G.flip(${si})" style="${dis?'opacity:.45;pointer-events:none':''}">
+        <div class="knob-name">${names[si]}</div>
+        <div class="knob-effect${big?' big':''}">${big?'🔥 Strong effect':'🌱 Gentle effect'}</div>
+        <div class="knob-btns">
+          <button class="sbtn${s===1?' pa':' pi'}" onclick="event.stopPropagation();if(!${dis}&&${s}!==1)G.flip(${si})">+</button>
+          <button class="sbtn${s===-1?' na':' ni'}" onclick="event.stopPropagation();if(!${dis}&&${s}!==-1)G.flip(${si})">−</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function setPreviewBadge(delta){
+    const w=document.getElementById('preview-wrap');
+    if(delta==null){w.innerHTML='';return}
+    const dn=delta<0;
+    w.innerHTML=`<div style="display:flex;justify-content:center;margin-top:10px">
+      <div class="pbadge ${dn?'dn':'up'}">
+        <span style="font-size:18px">${dn?'⬇️':'⬆️'}</span>
+        <span class="pbadge-lbl">${dn?'Mistake level goes DOWN ✓':'Mistake level goes UP ✗'}</span>
+        <span class="pbadge-delta">${delta>0?'+':''}${delta.toFixed(3)}</span>
+      </div>
+    </div>`;
+  }
+
+  function setFb(cls,msg){
+    document.getElementById('fb-wrap').innerHTML=msg?`<div class="fb ${cls}">${msg}</div>`:'';
+  }
+
+  function setRobo(face,anim,txt){
+    const av=document.getElementById('robo-avatar');
+    av.textContent=face;
+    if(anim){
+      av.classList.remove('bounce','wobble');
+      void av.offsetWidth; // reflow
+      av.classList.add(anim);
+      setTimeout(()=>av.classList.remove(anim),600);
+    }
+    if(txt)document.getElementById('robo-txt').textContent=txt.replace(/^"|"$/g,'');
+  }
+
+  function showWin(userWon){
+    document.getElementById('win-sub').textContent=userWon?'Robo reached the valley all on his own!':'Robo\'s turbo-brain (Adam) finished the job!';
+    document.getElementById('win-body').innerHTML=`Those <strong>knobs</strong> you turned are called <strong>weights</strong> in a neural network.<br><br>
+      The orange arrows showed the <strong>gradient</strong> — the uphill direction. You always pushed <strong>downhill</strong>, reducing mistakes step by step.<br><br>
+      This exact loop — <em>compute gradient → move opposite</em> — is called <strong>Gradient Descent</strong>. It's how ChatGPT, Google Translate, image recognition, and every major AI system was trained. You just did it by hand! 🧠`;
+    document.getElementById('win-stars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    document.getElementById('win-score').textContent=`Score: ${score} pts · ${stars===3?'🌟 Perfect run!':stars===2?'Great job!':'Good effort!'}`;
+    document.getElementById('win').classList.add('show');spawnCf();
+  }
+
+  // Expose what canvases need
+  return{init,reset,flip,handleAction,computePreview,
+    get:()=>({loss:dispLoss,hist,steer,signs,grads,phase,previewL,pulseSet,bSY})}
+})();
+
+// ═══════════════════════════════════════════════════════════
+// CURVE CANVAS  — with friendly hill background + gradient arrows
+// ═══════════════════════════════════════════════════════════
+function drawCurve(){
+  const c=document.getElementById('curve-canvas');if(!c)return;
+  const ctx=c.getContext('2d');const W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const PAD={l:52,r:22,t:20,b:46};const cW=W-PAD.l-PAD.r,cH=H-PAD.t-PAD.b;
+  const{hist,previewL,bSY,phase,steer,grads}=G.get();
+
+  const allL=hist.map(h=>h.loss);
+  if(previewL!=null)allL.push(previewL);
+  const maxL=Math.max(...allL,.5)*1.12,minL=0;
+  const toX=i=>PAD.l+(i/(Math.max(hist.length,1)+2))*cW;
+  const toY=v=>PAD.t+cH-(v-minL)/(maxL-minL)*cH;
+
+  // ── HILL BACKGROUND ──
+  // Sky gradient
+  const skyG=ctx.createLinearGradient(0,0,0,H);
+  skyG.addColorStop(0,'rgba(210,230,255,.35)');
+  skyG.addColorStop(1,'rgba(200,240,220,.12)');
+  ctx.fillStyle=skyG;ctx.fillRect(0,0,W,H);
+
+  // Hill silhouette — gentle bell curve
+  ctx.save();ctx.beginPath();
+  ctx.moveTo(PAD.l,PAD.t+cH);
+  // Start high (where loss starts), drop to low (valley)
+  const hillPts=20;
+  for(let i=0;i<=hillPts;i++){
+    const fx=i/hillPts;
+    const hillY=PAD.t+cH-(Math.pow(1-fx,1.8)*cH*.88); // hill descends left→right
+    ctx.lineTo(PAD.l+fx*cW,hillY);
+  }
+  ctx.lineTo(PAD.l+cW,PAD.t+cH);ctx.closePath();
+  const hillG=ctx.createLinearGradient(0,PAD.t,0,PAD.t+cH);
+  hillG.addColorStop(0,'rgba(150,200,150,.16)');hillG.addColorStop(1,'rgba(100,180,100,.06)');
+  ctx.fillStyle=hillG;ctx.fill();ctx.restore();
+
+  // Hill labels
+  ctx.font='bold 10px Nunito,sans-serif';ctx.textAlign='left';
+  ctx.fillStyle='rgba(120,80,20,.5)';ctx.fillText('⛰️ hilltop',PAD.l+2,PAD.t+13);
+  ctx.textAlign='right';
+  ctx.fillStyle='rgba(40,130,80,.6)';ctx.fillText('🏔️ valley',PAD.l+cW-2,PAD.t+cH-6);
+
+  // Grid lines
+  for(let i=0;i<=4;i++){
+    const y=PAD.t+cH*i/4;
+    ctx.strokeStyle=i===4?'rgba(76,141,255,.15)':'rgba(0,0,0,.05)';
+    ctx.lineWidth=i===4?1.5:.7;
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+cW,y);ctx.stroke();
+  }
+
+  // Axis labels
+  ctx.fillStyle='rgba(60,80,120,.5)';ctx.font='bold 9px monospace';ctx.textAlign='right';
+  for(let i=0;i<=4;i++){
+    const v=minL+(maxL-minL)*(1-i/4);
+    ctx.fillText(v.toFixed(2),PAD.l-6,PAD.t+cH*i/4+3);
+  }
+  ctx.fillStyle='rgba(60,80,120,.4)';ctx.font='bold 9.5px Nunito,sans-serif';ctx.textAlign='center';
+  ctx.fillText('time (epochs) →',PAD.l+cW/2,H-6);
+
+  // Rotated Y label
+  ctx.save();ctx.translate(13,PAD.t+cH/2);ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='rgba(60,80,120,.4)';ctx.font='bold 9.5px Nunito,sans-serif';ctx.textAlign='center';
+  ctx.fillText('mistake level',0,0);ctx.restore();
+
+  if(hist.length<2){
+    if(hist.length===1)drawBall(ctx,toX(0),toY(bSY.v),false);
+    return;
+  }
+
+  // Filled area
+  const ag=ctx.createLinearGradient(0,PAD.t,0,PAD.t+cH);
+  ag.addColorStop(0,'rgba(255,100,60,.12)');ag.addColorStop(1,'rgba(76,141,255,.03)');
+  ctx.beginPath();ctx.moveTo(toX(0),PAD.t+cH);
+  hist.forEach((_,i)=>{
+    if(i===0){ctx.lineTo(toX(0),toY(hist[0].loss));return}
+    const px=toX(i-1),py=toY(hist[i-1].loss),cx=toX(i),cy=toY(hist[i].loss);
+    ctx.bezierCurveTo(px+(cx-px)*.45,py,px+(cx-px)*.55,cy,cx,cy);
+  });
+  ctx.lineTo(toX(hist.length-1),PAD.t+cH);ctx.closePath();ctx.fillStyle=ag;ctx.fill();
+
+  // Curve — smooth bezier
+  ctx.save();ctx.shadowColor='rgba(76,141,255,.25)';ctx.shadowBlur=5;
+  ctx.beginPath();
+  hist.forEach((h,i)=>{
+    const x=toX(i),y=toY(h.loss);
+    if(i===0){ctx.moveTo(x,y);return}
+    const px=toX(i-1),py=toY(hist[i-1].loss);
+    ctx.bezierCurveTo(px+(x-px)*.45,py,px+(x-px)*.55,y,x,y);
+  });
+  ctx.strokeStyle='rgba(76,141,255,.75)';ctx.lineWidth=2.8;ctx.stroke();ctx.restore();
+
+  // Dots
+  hist.forEach((h,i)=>{
+    const x=toX(i),y=toY(h.loss);
+    ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);
+    ctx.fillStyle=h.wasUser?(h.improved?'#3CC87A':'#FF5757'):'rgba(76,141,255,.6)';
+    ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  });
+
+  // ── GRADIENT ARROW on latest user-epoch dot ──
+  // Shows "uphill" direction at the current position
+  if(hist.length>1&&grads&&steer&&steer.length>0&&phase==='idle'){
+    const li=hist.length-1;
+    const bx=toX(li),by=toY(hist[li].loss);
+    // Average gradient magnitude for arrow size
+    const avgG=steer.reduce((s,ni)=>s+Math.abs(grads.gW1[ni][0]),0)/steer.length;
+    const arrowLen=Math.min(38,18+avgG*60);
+
+    ctx.save();
+    // Uphill arrow — pointing left/up (gradient direction)
+    ctx.shadowColor='rgba(255,120,20,.4)';ctx.shadowBlur=6;
+    ctx.strokeStyle='rgba(220,100,0,.75)';ctx.lineWidth=2.2;
+    ctx.beginPath();
+    ctx.moveTo(bx,by);
+    ctx.lineTo(bx-arrowLen*0.7,by-arrowLen*0.35);
+    ctx.stroke();
+    // Arrowhead
+    ctx.fillStyle='rgba(220,100,0,.8)';
+    const ax=bx-arrowLen*0.7,ay=by-arrowLen*0.35;
+    ctx.beginPath();ctx.moveTo(ax,ay);
+    ctx.lineTo(ax+6,ay+4);ctx.lineTo(ax+4,ay-6);ctx.closePath();ctx.fill();
+    // Label
+    ctx.fillStyle='rgba(160,70,0,.7)';ctx.font='bold 9px Nunito,sans-serif';ctx.textAlign='center';
+    ctx.fillText('↑ uphill',ax,ay-10);
+    ctx.restore();
+  }
+
+  // Preview dashed line
+  if(previewL!=null&&hist.length>0&&phase==='idle'){
+    const lx=toX(hist.length-1),ly=toY(hist[hist.length-1].loss);
+    const nx=toX(hist.length),ny=toY(previewL);
+    const good=previewL<hist[hist.length-1].loss;
+    ctx.save();ctx.setLineDash([7,5]);
+    ctx.strokeStyle=good?'rgba(60,200,122,.8)':'rgba(255,87,87,.8)';
+    ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(nx,ny);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(nx,ny,6,0,Math.PI*2);
+    ctx.fillStyle=good?'rgba(60,200,122,.85)':'rgba(255,87,87,.85)';ctx.fill();
+    const delta=previewL-hist[hist.length-1].loss;
+    ctx.fillStyle=good?'#1A6A40':'#9A2020';ctx.font='bold 9.5px monospace';ctx.textAlign='left';
+    ctx.fillText((delta>0?'+':'')+delta.toFixed(3),nx+8,ny+4);ctx.restore();
+  }
+
+  // Ball — spring-animated
+  const bx=toX(hist.length-1);
+  const by=toY(Math.max(.001,bSY.v));
+  drawBall(ctx,bx,by,phase==='animating'||phase==='turbo');
+}
+
+function drawBall(ctx,bx,by,glow){
+  ctx.save();
+  // Bounce/wobble transforms
+  const bounceY=ballBounce>0?-Math.sin(ballBounce*Math.PI)*14:0;
+  const scaleX=ballWobble>0?1+Math.sin(ballWobble*Math.PI*2.5)*.18:1;
+  const scaleY=ballWobble>0?1-Math.sin(ballWobble*Math.PI*2.5)*.14:1;
+  ctx.translate(bx,by+bounceY);ctx.scale(scaleX,scaleY);
+  // Shadow
+  ctx.shadowColor='rgba(0,0,0,.15)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
+  if(glow){ctx.shadowColor='rgba(245,200,66,.55)';ctx.shadowBlur=22;ctx.shadowOffsetY=0}
+  // Outer glow ring (only when animating)
+  if(glow){
+    const og=ctx.createRadialGradient(0,0,0,0,0,22);
+    og.addColorStop(0,'rgba(245,200,66,.2)');og.addColorStop(1,'transparent');
+    ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fillStyle=og;ctx.fill();
+  }
+  // Ball — 40% bigger than before (r=16 instead of ~11)
+  const r=16;
+  const bg=ctx.createRadialGradient(-4.5,-5.5,1.5,0,0,r);
+  bg.addColorStop(0,'#FFFDE7');bg.addColorStop(.28,'#F5C842');
+  bg.addColorStop(.68,'#E07800');bg.addColorStop(1,'#A03000');
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.stroke();
+  // Specular
+  const hl=ctx.createRadialGradient(-5,-6,.5,-3,-4,6);
+  hl.addColorStop(0,'rgba(255,255,255,.88)');hl.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.arc(-3,-4,6,0,Math.PI*2);ctx.fillStyle=hl;ctx.fill();
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════
+// NET CANVAS — signal pulses + educational arrows
+// ═══════════════════════════════════════════════════════════
+function drawNet(){
+  const c=document.getElementById('net-canvas');if(!c)return;
+  const ctx=c.getContext('2d');const W=c.width,H=c.height;
+  ctx.clearRect(0,0,W,H);
+  const layers=[2,8,8,1];const lx=[24,96,196,284];
+  const ny=(li,ni,t)=>H/2+(ni-(t-1)/2)*(H/(t+1));
+  const pos=layers.map((cnt,li)=>Array.from({length:cnt},(_,ni)=>({x:lx[li],y:ny(li,ni,cnt),li,ni})));
+  const{steer,signs,grads,pulseSet}=G.get();
+  const isSel=(li,ni)=>li===1&&steer.includes(ni);
+  const isPulse=(li,ni)=>pulseSet.has(`${li}-${ni}`);
+
+  // ── CONNECTIONS with signal pulses ──
+  for(let li=0;li<layers.length-1;li++){
+    for(const src of pos[li]){
+      for(const dst of pos[li+1]){
+        const sel=isSel(li+1,dst.ni)||isSel(li,src.ni);
+        // Base connection
+        ctx.beginPath();ctx.moveTo(src.x,src.y);ctx.lineTo(dst.x,dst.y);
+        ctx.strokeStyle=sel?'rgba(245,200,66,.2)':'rgba(76,141,255,.07)';
+        ctx.lineWidth=sel?1.4:.55;ctx.stroke();
+        // Travelling pulse dot
+        if(pulseActive){
+          const po=li*.28; // stagger by layer
+          const t=Math.max(0,Math.min(1,(pulsePhase-po)/.35));
+          if(t>0&&t<1){
+            const pAlpha=Math.sin(t*Math.PI);
+            const px=src.x+(dst.x-src.x)*t;
+            const py=src.y+(dst.y-src.y)*t;
+            ctx.beginPath();ctx.arc(px,py,2.2,0,Math.PI*2);
+            ctx.fillStyle=sel?`rgba(245,180,40,${pAlpha*0.9})`:`rgba(76,141,255,${pAlpha*.55})`;
+            ctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  // ── NEURONS ──
+  for(let li=0;li<layers.length;li++){
+    for(const{x,y,ni}of pos[li]){
+      const sel=isSel(li,ni),pu=isPulse(li,ni);
+      const si=sel?steer.indexOf(ni):-1,sg=sel?signs[si]:null;
+      const gm=sel&&grads?Math.min(1,Math.abs(grads.gW1[ni][0])*10):0;
+
+      // Gold halo for selected
+      if(sel){
+        ctx.save();
+        ctx.shadowColor=pu?'rgba(245,200,66,.6)':'rgba(245,200,66,.3)';
+        ctx.shadowBlur=pu?18:8;
+        ctx.beginPath();ctx.arc(x,y,pu?22:18,0,Math.PI*2);
+        ctx.strokeStyle=pu?'#F5C842':'rgba(245,200,66,.35)';
+        ctx.lineWidth=pu?2.5:1.5;ctx.stroke();ctx.restore();
+      }
+
+      // Neuron body
+      ctx.save();
+      const r=sel?13:(li===0||li===3)?9:7.5;
+      // Friendly colors — not dark
+      const fill=sel?(sg===1?'#3CC87A':'#FF5757'):(li===0?'#4C8DFF':li===3?'#8B5CF6':'#94B4D0');
+      ctx.shadowColor=sel?'rgba(0,0,0,.12)':'rgba(76,141,255,.12)';ctx.shadowBlur=4;
+      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=sel?2:1.2;ctx.stroke();ctx.restore();
+
+      // +/- sign on selected neurons
+      if(sel){
+        ctx.fillStyle='#fff';ctx.font='bold 14px Nunito,sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(sg===1?'+':'−',x,y+1);
+      }
+
+      // ── GRADIENT ARROW (orange "uphill" indicator) ──
+      if(sel&&grads&&gm>.06){
+        ctx.save();
+        ctx.strokeStyle='rgba(210,90,0,.8)';ctx.lineWidth=1.8;
+        const alen=Math.max(12,gm*22);
+        ctx.beginPath();ctx.moveTo(x+15,y);ctx.lineTo(x+15+alen,y);ctx.stroke();
+        const ax=x+15+alen;
+        ctx.fillStyle='rgba(210,90,0,.85)';
+        ctx.beginPath();ctx.moveTo(ax,y-3.5);ctx.lineTo(ax+7,y);ctx.lineTo(ax,y+3.5);ctx.closePath();ctx.fill();
+        // Label: "uphill →"
+        ctx.fillStyle='rgba(160,60,0,.7)';ctx.font='bold 8px Nunito,sans-serif';
+        ctx.textAlign='center';ctx.fillText('uphill →',x+15+alen/2,y-8);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Layer labels
+  [['Input\n(x, y)','#4C8DFF'],['Layer 1\n(your knobs!)','#F5C842'],['Layer 2\n(auto)','#94B4D0'],['Output\n(prediction)','#8B5CF6']].forEach(([lb,col],i)=>{
+    ctx.fillStyle=col==='#F5C842'?'rgba(160,110,0,.7)':col+'BB';
+    ctx.font=`bold ${i===1?9:8}px Nunito,sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='bottom';
+    lb.split('\n').forEach((line,j)=>ctx.fillText(line,lx[i],H-2-j*10));
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER LOOP — 60fps spring physics
+// ═══════════════════════════════════════════════════════════
+let lastT=0;
+(function loop(now){
+  const dt=Math.min((now-lastT)/1000,.03);lastT=now;
+  if(!bSY.settled){bSY.step(dt);drawCurve()}
+  requestAnimationFrame(loop)
+})(0);
+
+// ═══════════════════════════════════════════════════════════
+// BRAIN TOGGLE
+// ═══════════════════════════════════════════════════════════
+function toggleBrain(){
+  document.getElementById('brain-wrap').classList.toggle('brain-open');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════════════════════
+function spawnCf(){
+  const cols=['#F5C842','#3CC87A','#4C8DFF','#FF6B9E','#FF8C42','#8B5CF6','#FF5757'];
+  for(let i=0;i<80;i++){
+    const d=document.createElement('div');d.className='cf';
+    const col=cols[i%cols.length],w=5+Math.random()*9,h=4+Math.random()*8;
+    const shapes=['50%','2px','35%'],rot=Math.round(500+Math.random()*700);
+    const dx=(Math.random()-.5)*200;
+    d.style.cssText=`left:${Math.random()*100}%;top:-24px;width:${w}px;height:${h}px;
+      background:${col};border-radius:${shapes[i%3]};
+      --dur:${2+Math.random()*2.5}s;--delay:${Math.random()*1.4}s;
+      --dx:${dx}px;--rot:${rot}deg`;
+    document.body.appendChild(d);
+  }
+}
+function clearCf(){document.querySelectorAll('.cf').forEach(e=>e.remove())}
+
+// ═══════════════════════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════════════════════
+const SLIDES=[
+  {e:'🤖',t:"Hi, I'm Robo!",
+   b:"I'm a robot who makes lots of mistakes right now. My brain isn't tuned properly yet! You're going to help me fix that.",
+   s:"And along the way, you'll discover the secret behind how ALL modern AI works!",
+   bg:'#EBF4FF',tc:'#1A4A8A'},
+  {e:'⛰️',t:'The Big Hill',
+   b:'Think of my "Mistake Level" as a ball sitting high on a bumpy hill. The higher up the ball is, the more mistakes I make.',
+   s:'Goal: roll the ball DOWN to the valley at the bottom. The lower = the smarter I am!',
+   bg:'#FFF8EF',tc:'#8A5000'},
+  {e:'🎛️',t:"Your Job: Turn Knobs",
+   b:"Inside my brain are special settings called knobs (scientists call them weights). Turning them changes how I think.",
+   s:"Each knob can go + (right) or − (left). The dashed preview line shows you what will happen BEFORE you commit!",
+   bg:'#F3EEFF',tc:'#5A1A9A'},
+  {e:'📉',t:'Watch the Curve',
+   b:'Every time you turn knobs and press Commit, the ball moves. The curve shows the whole journey.',
+   s:'Good choice = curve goes DOWN 📉. Bad choice = curve goes UP 📈. Use the preview first!',
+   bg:'#E6FBF0',tc:'#1A6A40'},
+  {e:'🎯',t:'Progressive Knobs',
+   b:'Start with 1 knob to get the feel, then unlock 2, then 3. You have 10 turns total. After that, my turbo-brain takes over!',
+   s:"🌟 Try to get all knobs right every turn — that's how you earn 3 stars!",
+   bg:'#FFFBE6',tc:'#8A6000'},
+  {e:'🤝',t:"Let's Roll!",
+   b:"I handle ALL the math — gradients, backpropagation, everything. You just pick + or −. Together we'll reach the valley!",
+   s:"This is literally how GPT, Google Translate, image recognition — every AI — was trained. Let's go! 🚀",
+   bg:'#EBF4FF',tc:'#1A4A8A'},
+];
+
+let obIdx=0;
+function renderSlide(){
+  const s=SLIDES[obIdx];const isLast=obIdx===SLIDES.length-1;
+  const b=document.getElementById('ob-body');
+  b.style.background=s.bg;
+  b.innerHTML=`
+    <span class="ob-emoji">${s.e}</span>
+    <h2 class="ob-title" style="color:${s.tc}">${s.t}</h2>
+    <p class="ob-text" style="color:${s.tc}">${s.b}</p>
+    <p class="ob-sub" style="color:${s.tc};background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.1)">${s.s}</p>
+    <div class="ob-dots">
+      ${SLIDES.map((_,i)=>`<div class="ob-dot${i===obIdx?' on':''}" style="width:${i===obIdx?28:7}px;background:${i===obIdx?s.tc:'#C4D8F4'}" onclick="goSlide(${i})"></div>`).join('')}
+    </div>
+    <div class="ob-nav">
+      ${obIdx>0?`<button class="ob-back" onclick="goSlide(${obIdx-1})">← Back</button>`:''}
+      ${!isLast
+        ?`<button class="ob-next" style="background:${s.tc}" onclick="goSlide(${obIdx+1})">Next →</button>`
+        :`<button class="ob-go" onclick="startGame()">🚀 Start Playing!</button>`}
+    </div>`;
+}
+function goSlide(n){
+  const b=document.getElementById('ob-body');
+  b.style.cssText+='opacity:0;transform:translateX(24px)';
+  setTimeout(()=>{
+    obIdx=Math.max(0,Math.min(SLIDES.length-1,n));
+    b.style.cssText+='transition:none;opacity:0;transform:translateX(-24px)';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      b.style.cssText='transition:opacity .22s,transform .22s;opacity:1;transform:none';
+      renderSlide();
+    }));
+  },180);
+}
+function startGame(){
+  document.getElementById('onboard').style.display='none';
+  G.init();
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('onboard').style.display!=='none'){
+    if(e.key==='ArrowRight'||e.key==='Enter')goSlide(obIdx+1);
+    if(e.key==='ArrowLeft')goSlide(obIdx-1);
+  }
+});
+renderSlide();
+</script>
+</body>
+</html>
